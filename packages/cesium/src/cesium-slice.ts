@@ -11,7 +11,12 @@ import {
 import {produce} from 'immer';
 import type {StateCreator} from 'zustand';
 import type {Viewer as CesiumViewer, Cartographic} from 'cesium';
-import {Math as CesiumMath, Cartesian3} from 'cesium';
+import {
+  Math as CesiumMath,
+  Cartesian3,
+  ClippingPlane,
+  ClippingPlaneCollection,
+} from 'cesium';
 import {
   type CesiumSliceConfig,
   type CameraPosition,
@@ -105,7 +110,20 @@ export function createCesiumSlice(
       zoomToFit: () => {
         const viewer = get().cesium.viewer;
         if (!viewer) return;
-        viewer.zoomTo(viewer.entities);
+        viewer.zoomTo(viewer.entities).then(() => {
+          // Clamp minimum altitude to prevent zooming so close
+          // the globe turns black (Cesium can't render below ~500m)
+          const carto = viewer.camera.positionCartographic;
+          if (carto.height < 1000) {
+            viewer.camera.setView({
+              destination: Cartesian3.fromRadians(
+                carto.longitude,
+                carto.latitude,
+                1000,
+              ),
+            });
+          }
+        });
       },
 
       // Clock actions
@@ -183,6 +201,68 @@ export function createCesiumSlice(
         set((state) => ({
           cesium: {...state.cesium, isLoadingData: loading},
         })),
+
+      // Clipping plane actions
+      enableClippingPlane: (
+        normal: {x: number; y: number; z: number},
+        distance: number,
+      ) => {
+        const viewer = get().cesium.viewer;
+        if (!viewer || viewer.isDestroyed()) return;
+
+        const globe = viewer.scene.globe;
+
+        // Remove existing planes first
+        if (globe.clippingPlanes) {
+          globe.clippingPlanes.destroy();
+          globe.clippingPlanes = undefined as any;
+        }
+
+        // Create with enabled=false first, attach to globe, then enable
+        // after one render pass. This avoids the "Expected width > 0"
+        // error from ClippingPlaneCollection.update racing with
+        // ContextLimits initialization.
+        const collection = new ClippingPlaneCollection({
+          planes: [
+            new ClippingPlane(
+              new Cartesian3(normal.x, normal.y, normal.z),
+              distance,
+            ),
+          ],
+          edgeWidth: 2.0,
+          enabled: false,
+        });
+        globe.clippingPlanes = collection;
+
+        // Enable after one render frame to let the GL context finish setup
+        const removeListener = viewer.scene.postRender.addEventListener(() => {
+          removeListener();
+          if (!viewer.isDestroyed() && collection) {
+            collection.enabled = true;
+          }
+        });
+      },
+
+      disableClippingPlane: () => {
+        const viewer = get().cesium.viewer;
+        if (!viewer || viewer.isDestroyed()) return;
+
+        const globe = viewer.scene.globe;
+        if (globe.clippingPlanes) {
+          globe.clippingPlanes.destroy();
+          globe.clippingPlanes = undefined as any;
+        }
+      },
+
+      setClippingPlaneDistance: (distance: number) => {
+        const viewer = get().cesium.viewer;
+        if (!viewer) return;
+
+        const planes = viewer.scene.globe.clippingPlanes;
+        if (planes && planes.length > 0) {
+          planes.get(0).distance = distance;
+        }
+      },
     },
   }));
 }

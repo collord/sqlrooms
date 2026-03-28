@@ -96,6 +96,10 @@ export const CesiumLayerConfig = z.object({
   dataUrl: z.string().optional(),
   /** URL for 3D Tiles tileset */
   tilesetUrl: z.string().optional(),
+  /** Height reference mode for entity positioning */
+  heightReference: z
+    .enum(['CLAMP_TO_GROUND', 'RELATIVE_TO_GROUND', 'NONE'])
+    .default('RELATIVE_TO_GROUND'),
 });
 
 export type CesiumLayerConfig = z.infer<typeof CesiumLayerConfig>;
@@ -126,6 +130,8 @@ export const CesiumSliceConfig = z.object({
     baseLayerImagery: z
       .enum(['ion-default', 'openstreetmap', 'none'])
       .default('ion-default'),
+    /** Whether to depth-test entities against terrain (false allows subsurface rendering) */
+    depthTestAgainstTerrain: z.boolean().default(true),
   }),
 });
 
@@ -155,6 +161,7 @@ const DEFAULT_CESIUM_CONFIG: CesiumSliceConfig = {
     showTimeline: true,
     showAnimation: true,
     baseLayerImagery: 'ion-default',
+    depthTestAgainstTerrain: true,
   },
 };
 

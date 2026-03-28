@@ -63,6 +63,14 @@ export const CesiumEntityLayer: React.FC<CesiumEntityLayerProps> = ({
   // Convert Arrow table rows to entity descriptors
   const entities = useSqlToCesiumEntities(data?.toArray() ?? [], layerConfig);
 
+  // Map config string to Cesium HeightReference enum
+  const heightRef =
+    layerConfig.heightReference === 'CLAMP_TO_GROUND'
+      ? HeightReference.CLAMP_TO_GROUND
+      : layerConfig.heightReference === 'NONE'
+        ? HeightReference.NONE
+        : HeightReference.RELATIVE_TO_GROUND;
+
   // Auto-set clock time range from data when a time column is mapped
   const setClockConfig = useStoreWithCesium((s) => s.cesium.setClockConfig);
   const setCurrentTime = useStoreWithCesium((s) => s.cesium.setCurrentTime);
@@ -111,7 +119,7 @@ export const CesiumEntityLayer: React.FC<CesiumEntityLayerProps> = ({
             color={
               entity.color ? Color.fromCssColorString(entity.color) : Color.CYAN
             }
-            heightReference={HeightReference.CLAMP_TO_GROUND}
+            heightReference={heightRef}
             outlineColor={Color.WHITE}
             outlineWidth={1}
           />

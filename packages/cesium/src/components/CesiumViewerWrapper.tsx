@@ -104,6 +104,9 @@ export const CesiumViewerWrapper: React.FC = () => {
   const baseLayerImagery = useStoreWithCesium(
     (s) => s.cesium.config.baseLayerImagery,
   );
+  const depthTestAgainstTerrain = useStoreWithCesium(
+    (s) => s.cesium.config.depthTestAgainstTerrain,
+  );
 
   // Callback ref to capture viewer when Resium creates it
   const handleViewerRef = (
@@ -124,6 +127,7 @@ export const CesiumViewerWrapper: React.FC = () => {
     setupTerrainAndImagery(viewer, terrainEnabled, baseLayerImagery);
 
     viewer.scene.backgroundColor = Color.fromCssColorString('#0a0a14');
+    viewer.scene.globe.depthTestAgainstTerrain = depthTestAgainstTerrain;
 
     // Register viewer in store
     setViewer(viewer);

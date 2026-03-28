@@ -3,7 +3,11 @@
  * Defines state interfaces and action signatures for the Cesium slice.
  */
 
-import type {Viewer as CesiumViewer, Entity} from 'cesium';
+import type {
+  Viewer as CesiumViewer,
+  Entity,
+  ClippingPlaneCollection,
+} from 'cesium';
 import type {
   CesiumSliceConfig,
   CameraPosition,
@@ -130,6 +134,29 @@ export interface CesiumSliceState {
      * @param loading Whether data is currently loading
      */
     setIsLoadingData: (loading: boolean) => void;
+
+    // Clipping plane actions
+    /**
+     * Enable a clipping plane on the globe for cross-section views.
+     * The plane is defined by a normal direction and distance from the globe center.
+     * @param normal Unit normal vector {x, y, z} in globe-fixed frame
+     * @param distance Distance from origin along the normal (meters)
+     */
+    enableClippingPlane: (
+      normal: {x: number; y: number; z: number},
+      distance: number,
+    ) => void;
+
+    /**
+     * Disable and remove the globe clipping plane.
+     */
+    disableClippingPlane: () => void;
+
+    /**
+     * Update the clipping plane distance (for interactive adjustment).
+     * @param distance New distance from origin along the normal (meters)
+     */
+    setClippingPlaneDistance: (distance: number) => void;
   };
 }
 
