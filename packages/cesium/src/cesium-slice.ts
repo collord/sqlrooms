@@ -111,15 +111,16 @@ export function createCesiumSlice(
         const viewer = get().cesium.viewer;
         if (!viewer) return;
         viewer.zoomTo(viewer.entities).then(() => {
-          // Clamp minimum altitude to prevent zooming so close
-          // the globe turns black (Cesium can't render below ~500m)
+          // Clamp max altitude so zoom-to-fit doesn't fly to space
+          // (e.g. when a clipping plane hides most of the globe)
           const carto = viewer.camera.positionCartographic;
-          if (carto.height < 1000) {
+          const MAX_HEIGHT = 5_000_000; // ~5000 km
+          if (carto.height > MAX_HEIGHT) {
             viewer.camera.setView({
               destination: Cartesian3.fromRadians(
                 carto.longitude,
                 carto.latitude,
-                1000,
+                MAX_HEIGHT,
               ),
             });
           }
